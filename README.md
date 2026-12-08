@@ -2,6 +2,10 @@
 
 A native Android portfolio starter for reviewing **fictional** field enrollment records. No login, real identity data, document scans, biometrics, or network traffic.
 
+![FieldID Android UI design showing the record list, enrollment form, review screen, record details, and settings](docs/images/fieldid-cover.png)
+
+*Design preview of the planned enrollment and synchronization workflow.*
+
 ## Run on Windows
 
 1. Extract the ZIP and open the `fieldid-android-kotlin` folder in Android Studio (Meerkat 2024.3.1 or a newer release that supports AGP 8.9).
