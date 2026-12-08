@@ -22,6 +22,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -39,7 +42,7 @@ fun Modifier.panel(radius: Dp = 18.dp, color: Color = Color.White) =
 @Composable
 fun BrandTopBar() {
     Row(
-        Modifier.fillMaxWidth().statusBarsPadding().height(62.dp).padding(horizontal = 24.dp),
+        Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = 62.dp).padding(horizontal = 24.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -61,7 +64,7 @@ fun BrandTopBar() {
 @Composable
 fun BackTopBar(title: String, onBack: () -> Unit, action: @Composable () -> Unit = {}) {
     Row(
-        Modifier.fillMaxWidth().statusBarsPadding().height(62.dp).padding(horizontal = 12.dp),
+        Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = 62.dp).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
@@ -73,7 +76,7 @@ fun BackTopBar(title: String, onBack: () -> Unit, action: @Composable () -> Unit
 @Composable
 fun ScreenHeading(title: String, subtitle: String, style: TextStyle = MaterialTheme.typography.headlineLarge) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(title, style = style)
+        Text(title, Modifier.semantics { heading() }, style = style)
         Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -82,7 +85,7 @@ fun ScreenHeading(title: String, subtitle: String, style: TextStyle = MaterialTh
 fun SectionTitle(text: String, icon: ImageVector? = null, trailing: @Composable () -> Unit = {}) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         icon?.let { Icon(it, null, Modifier.padding(end = 10.dp).size(18.dp), tint = FieldIdColors.Forest) }
-        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Text(text, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
         trailing()
     }
 }
@@ -108,7 +111,8 @@ fun HeroCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() 
 
 @Composable
 fun InitialsTile(name: String, size: Dp, color: Color, style: TextStyle, radius: Dp = 13.dp) {
-    Box(Modifier.size(size).clip(RoundedCornerShape(radius)).background(color), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(size).clip(RoundedCornerShape(radius)).background(color).clearAndSetSemantics {},
+        contentAlignment = Alignment.Center) {
         Text(initials(name), style = style, color = FieldIdColors.Forest)
     }
 }
@@ -153,7 +157,8 @@ fun StatusBadge(status: SyncStatus) {
 @Composable
 fun PrimaryButton(text: String, onClick: () -> Unit, icon: ImageVector? = null, enabled: Boolean = true,
                   modifier: Modifier = Modifier.fillMaxWidth()) {
-    Button(onClick, modifier.height(50.dp), enabled = enabled, contentPadding = PaddingValues(horizontal = 21.dp)) {
+    Button(onClick, modifier.heightIn(min = 50.dp), enabled = enabled,
+        contentPadding = PaddingValues(horizontal = 21.dp, vertical = 8.dp)) {
         Text(text, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
         icon?.let { Icon(it, null, Modifier.size(18.dp)) }
     }
@@ -162,10 +167,11 @@ fun PrimaryButton(text: String, onClick: () -> Unit, icon: ImageVector? = null, 
 @Composable
 fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier.fillMaxWidth()) {
     OutlinedButton(
-        onClick, modifier.height(50.dp),
+        onClick, modifier.heightIn(min = 50.dp),
         colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White, contentColor = FieldIdColors.Ink),
-        border = BorderStroke(1.dp, FieldIdColors.Line), contentPadding = PaddingValues(horizontal = 12.dp),
-    ) { Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
+        border = BorderStroke(1.dp, FieldIdColors.Line),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+    ) { Text(text, style = MaterialTheme.typography.labelLarge) }
 }
 
 /** White bar pinned to the bottom with a top divider, as in the design. */

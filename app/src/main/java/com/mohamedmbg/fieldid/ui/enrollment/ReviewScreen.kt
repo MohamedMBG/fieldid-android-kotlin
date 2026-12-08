@@ -17,6 +17,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.mohamedmbg.fieldid.ui.components.*
 import com.mohamedmbg.fieldid.ui.theme.FieldIdColors
@@ -42,7 +45,8 @@ fun ReviewScreen(
         bottomBar = {
             BottomBar {
                 if (state.saveFailed) {
-                    Text("Could not save. Try again.", Modifier.padding(bottom = 8.dp),
+                    Text("Could not save. Try again.",
+                        Modifier.padding(bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
                         color = FieldIdColors.Danger, style = MaterialTheme.typography.labelMedium)
                 }
                 PrimaryButton(if (state.saving) "Saving…" else "Save to device", onConfirm, Icons.Filled.Check,

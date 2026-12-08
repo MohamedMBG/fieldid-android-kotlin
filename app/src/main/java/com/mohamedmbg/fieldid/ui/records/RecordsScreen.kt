@@ -11,9 +11,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
@@ -23,6 +23,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mohamedmbg.fieldid.data.remote.RemoteMode
@@ -109,8 +114,8 @@ private fun QueueCard(
             queued > 0 -> "Saved on this device and waiting to sync."
             else -> "No records are waiting to sync."
         }
-        Text(summary,
-            Modifier.padding(top = 4.dp), color = FieldIdColors.HeroText, style = MaterialTheme.typography.bodyMedium)
+        Text(summary, Modifier.padding(top = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
+            color = FieldIdColors.HeroText, style = MaterialTheme.typography.bodyMedium)
         Text("Demo server", Modifier.padding(top = 14.dp), color = FieldIdColors.HeroText,
             style = MaterialTheme.typography.labelSmall)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -158,7 +163,7 @@ private fun SearchField(query: String, onChange: (String) -> Unit) {
             unfocusedContainerColor = Color.White, focusedContainerColor = Color.White,
             unfocusedBorderColor = FieldIdColors.Line, unfocusedLeadingIconColor = FieldIdColors.InkMuted,
         ),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Search enrollments" },
     )
 }
 
@@ -188,7 +193,7 @@ private val tileColors = listOf(0xFFEDF3DF, 0xFFE3EFDE, 0xFFF6EBDE, 0xFFE9EEEB).
 @Composable
 private fun RecordRow(record: Enrollment, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().panel(16.dp).clickable(onClick = onClick).padding(10.dp),
+        Modifier.fillMaxWidth().panel(16.dp).clickable(role = Role.Button, onClick = onClick).padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         InitialsTile(record.fullName, 42.dp, tileColors[Math.floorMod(record.id.hashCode(), tileColors.size)],
@@ -241,7 +246,7 @@ private fun RecordsBottomNav(onNewEnrollment: () -> Unit, onSettings: () -> Unit
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.size(62.dp, 30.dp).clip(CircleShape).background(FieldIdColors.Mint),
                     contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.List, null, Modifier.size(18.dp), tint = FieldIdColors.Forest)
+                    Icon(Icons.AutoMirrored.Filled.List, null, Modifier.size(18.dp), tint = FieldIdColors.Forest)
                 }
                 Text("Records", style = MaterialTheme.typography.labelSmall.copy(
                     fontWeight = MaterialTheme.typography.titleMedium.fontWeight))

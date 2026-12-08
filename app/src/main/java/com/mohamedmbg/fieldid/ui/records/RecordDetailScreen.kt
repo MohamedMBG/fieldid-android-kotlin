@@ -1,35 +1,42 @@
 package com.mohamedmbg.fieldid.ui.records
 
+import android.content.ClipData
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.painterResource
 import com.mohamedmbg.fieldid.R
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import com.mohamedmbg.fieldid.domain.Enrollment
 import com.mohamedmbg.fieldid.domain.SyncStatus
 import com.mohamedmbg.fieldid.ui.components.*
 import com.mohamedmbg.fieldid.ui.enrollment.label
 import com.mohamedmbg.fieldid.ui.theme.FieldIdColors
+import kotlinx.coroutines.launch
 
 @Composable
 fun RecordDetailScreen(record: Enrollment, onBack: () -> Unit, onEdit: () -> Unit, onRetry: () -> Unit) {
-    val clipboard = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
     Scaffold(
         topBar = {
             BackTopBar("Record details", onBack) {
-                IconButton(onClick = { clipboard.setText(AnnotatedString(record.referenceCode)) }) {
+                IconButton(onClick = {
+                    scope.launch {
+                        clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Record reference", record.referenceCode)))
+                    }
+                }) {
                     Icon(painterResource(R.drawable.ic_copy), "Copy reference", Modifier.size(20.dp))
                 }
             }

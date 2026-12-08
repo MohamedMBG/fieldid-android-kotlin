@@ -33,7 +33,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mohamedmbg.fieldid.domain.*
@@ -79,7 +85,8 @@ fun EnrollmentFormScreen(
 
             SectionTitle("Personal details", Icons.Filled.Person)
             LabeledField("Full name", errors[DraftField.FULL_NAME]?.message(DraftField.FULL_NAME)) { isError ->
-                FormTextField(draft.fullName, { v -> onEdit { it.copy(fullName = v) } }, "e.g. Fable Aster", isError)
+                FormTextField(draft.fullName, { v -> onEdit { it.copy(fullName = v) } },
+                    "Full name", "e.g. Fable Aster", isError)
             }
             LabeledField("Date of birth (optional)", errors[DraftField.DATE_OF_BIRTH]?.message(DraftField.DATE_OF_BIRTH)) {
                 DateField(draft.dateOfBirth, it) { v -> onEdit { d -> d.copy(dateOfBirth = v) } }
@@ -97,7 +104,7 @@ fun EnrollmentFormScreen(
                 helper = "Use a fictional reference.",
             ) { isError ->
                 FormTextField(draft.documentReference, { v -> onEdit { it.copy(documentReference = v) } },
-                    "e.g. DEMO-ID-042", isError)
+                    "Document reference", "e.g. DEMO-ID-042", isError)
             }
         }
     }
@@ -129,11 +136,13 @@ internal fun EnrollmentProgress(step: Int) {
 @Composable
 private fun LabeledField(label: String, error: String?, helper: String? = null, input: @Composable (Boolean) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(label, style = MaterialTheme.typography.labelMedium,
+        Text(label, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelMedium,
             color = if (error != null) FieldIdColors.Danger else FieldIdColors.Ink)
         input(error != null)
         (error ?: helper)?.let {
-            Text(it, Modifier.padding(start = 1.dp), style = MaterialTheme.typography.bodySmall.copy(
+            Text(it, Modifier.padding(start = 1.dp).semantics {
+                if (error != null) liveRegion = LiveRegionMode.Polite
+            }, style = MaterialTheme.typography.bodySmall.copy(
                 fontWeight = if (error != null) MaterialTheme.typography.labelSmall.fontWeight else null),
                 color = if (error != null) FieldIdColors.Danger else FieldIdColors.InkMuted)
         }
@@ -155,12 +164,13 @@ private val FieldShape = RoundedCornerShape(14.dp)
 private fun ErrorIcon() = Icon(Icons.Filled.Warning, null, Modifier.size(18.dp), tint = FieldIdColors.Danger)
 
 @Composable
-private fun FormTextField(value: String, onChange: (String) -> Unit, placeholder: String, isError: Boolean) {
+private fun FormTextField(value: String, onChange: (String) -> Unit, label: String, placeholder: String, isError: Boolean) {
     OutlinedTextField(
         value = value, onValueChange = onChange, singleLine = true, isError = isError,
         placeholder = { Text(placeholder) },
         trailingIcon = if (isError) { { ErrorIcon() } } else null,
-        shape = FieldShape, colors = fieldColors(), modifier = Modifier.fillMaxWidth(),
+        shape = FieldShape, colors = fieldColors(),
+        modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
     )
 }
 
@@ -175,10 +185,14 @@ private fun DateField(iso: String, isError: Boolean, onChange: (String) -> Unit)
             value = date?.let(::formatDate) ?: iso, onValueChange = {}, enabled = false, singleLine = true,
             isError = isError, placeholder = { Text("Choose a date") },
             trailingIcon = { if (isError) ErrorIcon() else Icon(Icons.Filled.DateRange, null, Modifier.size(18.dp)) },
-            shape = FieldShape, colors = fieldColors(), modifier = Modifier.fillMaxWidth(),
+            shape = FieldShape, colors = fieldColors(), modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
         )
         Box(Modifier.matchParentSize().clip(FieldShape)
-            .clickable(onClickLabel = "Choose date of birth", role = Role.Button) { open = true })
+            .clickable(onClickLabel = "Choose date of birth", role = Role.Button) { open = true }
+            .semantics {
+                contentDescription = "Date of birth, optional"
+                stateDescription = date?.let(::formatDate) ?: "No date selected"
+            })
     }
     if (open) {
         val picker = rememberDatePickerState(
@@ -215,7 +229,8 @@ private fun DocumentTypeField(selected: DocumentType?, isError: Boolean, onSelec
             isError = isError, placeholder = { Text("Choose a document type") },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
             shape = FieldShape, colors = fieldColors(),
-            modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
+            modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable).fillMaxWidth()
+                .semantics { contentDescription = "Document type" },
         )
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, containerColor = Color.White) {
             DocumentType.entries.forEach { type ->
@@ -240,7 +255,7 @@ private fun DiscardDialog(onKeep: () -> Unit, onDiscard: () -> Unit) {
                     style = MaterialTheme.typography.bodyLarge, color = FieldIdColors.InkMuted, textAlign = TextAlign.Center)
                 Row(Modifier.padding(top = 24.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     SecondaryButton("Keep editing", onKeep, Modifier.weight(1f))
-                    Button(onDiscard, Modifier.weight(1f).height(50.dp),
+                    Button(onDiscard, Modifier.weight(1f).heightIn(min = 50.dp),
                         colors = ButtonDefaults.buttonColors(FieldIdColors.Danger, Color.White)) {
                         Text("Discard", style = MaterialTheme.typography.labelLarge)
                     }
