@@ -1,169 +1,211 @@
 package com.mohamedmbg.fieldid.ui.records
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.mohamedmbg.fieldid.domain.DocumentType
 import com.mohamedmbg.fieldid.domain.Enrollment
 import com.mohamedmbg.fieldid.domain.SyncStatus
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
+import com.mohamedmbg.fieldid.ui.components.*
+import com.mohamedmbg.fieldid.ui.theme.FieldIdColors
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecordsScreen(
     state: RecordsUiState,
     onQueryChanged: (String) -> Unit,
     onStatusSelected: (SyncStatus?) -> Unit,
+    onOpenRecord: (String) -> Unit,
+    onNewEnrollment: () -> Unit,
 ) {
-    var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
-    Scaffold(topBar = { TopAppBar(title = { Text("FieldID", fontWeight = FontWeight.Bold) }) }) { insets ->
+    Scaffold(topBar = { BrandTopBar() }, bottomBar = { RecordsBottomNav(onNewEnrollment) }) { insets ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(insets),
-            contentPadding = PaddingValues(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp),
         ) {
+            item { ScreenHeading("Records", "Fictional enrollments on this device") }
+            item { QueueCard(state.queued, Modifier.padding(top = 14.dp, bottom = 8.dp)) }
+            item { SearchField(state.query, onQueryChanged) }
+            item { StatusFilters(state.status, onStatusSelected) }
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("ENROLLMENT REGISTER", style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary)
-                    Text("Enrollment records", style = MaterialTheme.typography.headlineSmall)
-                    Text("Demo only. The records and sync statuses are fictional samples.",
-                        style = MaterialTheme.typography.bodyMedium)
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                    val count = when {
+                        state.loading -> "Loading records…"
+                        else -> "${state.records.size} record" + if (state.records.size == 1) "" else "s"
+                    }
+                    Text(count, Modifier.weight(1f), style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (state.records.isNotEmpty()) Text("Most recent", style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            item {
-                OutlinedTextField(
-                    value = state.query, onValueChange = onQueryChanged,
-                    label = { Text("Search by name or reference") }, singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            item {
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    FilterChip(selected = state.status == null, onClick = { onStatusSelected(null) },
-                        label = { Text("All") })
-                    SyncStatus.entries.forEach { status ->
-                        FilterChip(selected = state.status == status, onClick = { onStatusSelected(status) },
-                            label = { Text(status.label()) })
-                    }
+            when {
+                state.loading -> items(4) { RecordPlaceholder() }
+                state.records.isEmpty() -> item {
+                    EmptyResults(onClear = { onQueryChanged(""); onStatusSelected(null) })
                 }
-            }
-
-            if (state.loading) {
-                item {
-                    Box(Modifier.fillMaxWidth().padding(20.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
-                }
-            } else if (state.records.isEmpty()) {
-                item {
-                    Column(Modifier.padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("No records match", style = MaterialTheme.typography.titleMedium)
-                        Text("Try a different search or status.", style = MaterialTheme.typography.bodyMedium)
-                        TextButton(onClick = { onQueryChanged(""); onStatusSelected(null) }) { Text("Clear filters") }
-                    }
-                }
-            } else {
-                item { Text("Records: " + state.records.size, style = MaterialTheme.typography.labelLarge) }
-                items(state.records, key = { it.id }) { record ->
-                    Card(onClick = { selectedId = record.id }, modifier = Modifier.fillMaxWidth()) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth().padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Text(record.referenceCode, style = MaterialTheme.typography.labelMedium)
-                            Text(record.fullName, style = MaterialTheme.typography.titleMedium)
-                            StatusBadge(record.syncStatus)
-                        }
-                    }
-                }
+                else -> items(state.records, key = { it.id }) { RecordRow(it) { onOpenRecord(it.id) } }
             }
         }
     }
-    state.records.firstOrNull { it.id == selectedId }?.let { record ->
-        RecordPreview(record, onDismiss = { selectedId = null })
+}
+
+@Composable
+private fun QueueCard(queued: Int, modifier: Modifier) {
+    HeroCard(modifier) {
+        Row(
+            Modifier.clip(CircleShape).background(FieldIdColors.HeroTag).padding(horizontal = 10.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Filled.Warning, null, Modifier.size(12.dp), tint = FieldIdColors.Lime)
+            Text("Sync queue", Modifier.padding(start = 6.dp), color = FieldIdColors.Lime,
+                style = MaterialTheme.typography.labelSmall)
+        }
+        val title = when (queued) {
+            0 -> "Nothing queued"
+            1 -> "1 record queued"
+            else -> "$queued records queued"
+        }
+        Text(title, Modifier.padding(top = 12.dp), color = Color.White, style = MaterialTheme.typography.titleLarge)
+        Text(if (queued == 0) "All saved records are synced." else "Saved on this device.",
+            Modifier.padding(top = 4.dp), color = FieldIdColors.HeroText, style = MaterialTheme.typography.bodyMedium)
+        if (queued > 0) Text("Waiting to sync.", Modifier.padding(top = 4.dp), color = FieldIdColors.HeroText,
+            style = MaterialTheme.typography.bodySmall)
     }
 }
 
 @Composable
-private fun StatusBadge(status: SyncStatus) {
-    val scheme = MaterialTheme.colorScheme
-    val (background, foreground) = when (status) {
-        SyncStatus.DRAFT -> scheme.surfaceVariant to scheme.onSurfaceVariant
-        SyncStatus.PENDING -> scheme.tertiaryContainer to scheme.onTertiaryContainer
-        SyncStatus.SYNCED -> scheme.primaryContainer to scheme.onPrimaryContainer
-        SyncStatus.FAILED -> scheme.errorContainer to scheme.onErrorContainer
-    }
-    Surface(shape = CircleShape, color = background, contentColor = foreground) {
-        Text(status.label(), Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-            style = MaterialTheme.typography.labelMedium)
-    }
-}
-
-@Composable
-private fun RecordPreview(record: Enrollment, onDismiss: () -> Unit) {
-    val updated = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
-        .withZone(ZoneId.systemDefault()).format(record.updatedAt)
-    val document = when (record.documentType) {
-        DocumentType.PASSPORT -> "Passport"
-        DocumentType.NATIONAL_ID -> "National ID"
-    }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(record.fullName) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Reference: " + record.referenceCode)
-                Text(document + ": " + record.documentReference)
-                Text("Updated: " + updated)
-                StatusBadge(record.syncStatus)
-                record.lastSyncError?.let { Text(it) }
-                Text("Fictional record. No data was sent.")
-            }
+private fun SearchField(query: String, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = query, onValueChange = onChange, singleLine = true,
+        placeholder = { Text("Search name or reference") },
+        leadingIcon = { Icon(Icons.Filled.Search, null) },
+        trailingIcon = if (query.isEmpty()) null else {
+            { IconButton(onClick = { onChange("") }) { Icon(Icons.Filled.Close, "Clear search") } }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        shape = RoundedCornerShape(24.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            unfocusedContainerColor = Color.White, focusedContainerColor = Color.White,
+            unfocusedBorderColor = FieldIdColors.Line, unfocusedLeadingIconColor = FieldIdColors.InkMuted,
+        ),
+        modifier = Modifier.fillMaxWidth(),
     )
 }
 
-private fun SyncStatus.label() = when (this) {
-    SyncStatus.DRAFT -> "Draft"
-    SyncStatus.PENDING -> "Waiting to sync"
-    SyncStatus.SYNCED -> "Synced"
-    SyncStatus.FAILED -> "Needs attention"
+@Composable
+private fun StatusFilters(selected: SyncStatus?, onSelect: (SyncStatus?) -> Unit) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+        (listOf<SyncStatus?>(null) + SyncStatus.entries).forEach { status ->
+            val active = status == selected
+            FilterChip(
+                selected = active, onClick = { onSelect(status) },
+                label = { Text(status?.filterLabel() ?: "All", style = MaterialTheme.typography.labelSmall) },
+                shape = RoundedCornerShape(16.dp),
+                colors = FilterChipDefaults.filterChipColors(
+                    containerColor = Color.White, labelColor = FieldIdColors.Ink,
+                    selectedContainerColor = FieldIdColors.Forest, selectedLabelColor = Color.White,
+                ),
+                border = if (active) null else BorderStroke(1.dp, FieldIdColors.Line),
+            )
+        }
+    }
+}
+
+private fun SyncStatus.filterLabel() = if (this == SyncStatus.FAILED) "Issues" else label()
+
+private val tileColors = listOf(0xFFEDF3DF, 0xFFE3EFDE, 0xFFF6EBDE, 0xFFE9EEEB).map(::Color)
+
+@Composable
+private fun RecordRow(record: Enrollment, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().panel(16.dp).clickable(onClick = onClick).padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        InitialsTile(record.fullName, 42.dp, tileColors[Math.floorMod(record.id.hashCode(), tileColors.size)],
+            MaterialTheme.typography.labelLarge.copy(fontWeight = MaterialTheme.typography.titleMedium.fontWeight))
+        Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+            Text(record.fullName, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+            Text(record.referenceCode + "  ·  " + formatUpdated(record.updatedAt),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        }
+        StatusBadge(record.syncStatus)
+    }
+}
+
+@Composable
+private fun RecordPlaceholder() {
+    Row(Modifier.fillMaxWidth().height(62.dp).panel(16.dp).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(42.dp).clip(RoundedCornerShape(13.dp)).background(FieldIdColors.Mint))
+        Column(Modifier.weight(1f).padding(horizontal = 11.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.size(106.dp, 9.dp).clip(CircleShape).background(FieldIdColors.Mint))
+            Box(Modifier.size(148.dp, 7.dp).clip(CircleShape).background(FieldIdColors.Canvas))
+        }
+        Box(Modifier.size(84.dp, 20.dp).clip(CircleShape).background(FieldIdColors.Canvas))
+    }
+}
+
+@Composable
+private fun EmptyResults(onClear: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().panel(22.dp).padding(22.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.size(62.dp).clip(CircleShape).background(FieldIdColors.Mint), contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.Search, null, tint = FieldIdColors.Forest)
+        }
+        Text("No matching records", Modifier.padding(top = 14.dp), style = MaterialTheme.typography.titleLarge)
+        Text("Try a different name or reference.", Modifier.padding(top = 6.dp), textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        SecondaryButton("Clear search", onClear, Modifier.padding(top = 22.dp).width(164.dp))
+    }
+}
+
+@Composable
+private fun RecordsBottomNav(onNewEnrollment: () -> Unit) {
+    Column(Modifier.fillMaxWidth().background(Color.White)) {
+        HorizontalDivider(color = FieldIdColors.Line)
+        // Settings tab from the design is not built yet (see docs/NEXT-STEPS.md step 4).
+        Row(
+            Modifier.navigationBarsPadding().fillMaxWidth().height(64.dp).padding(horizontal = 24.dp),
+            horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(62.dp, 30.dp).clip(CircleShape).background(FieldIdColors.Mint),
+                    contentAlignment = Alignment.Center) {
+                    Icon(Icons.Filled.List, null, Modifier.size(18.dp), tint = FieldIdColors.Forest)
+                }
+                Text("Records", style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = MaterialTheme.typography.titleMedium.fontWeight))
+            }
+            Button(
+                onClick = onNewEnrollment, modifier = Modifier.height(48.dp),
+                colors = ButtonDefaults.buttonColors(FieldIdColors.Lime, FieldIdColors.Forest),
+                contentPadding = PaddingValues(start = 16.dp, end = 20.dp),
+            ) {
+                Icon(Icons.Filled.Add, null, Modifier.size(18.dp))
+                Text("Enrollment", Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelLarge.copy(
+                    fontWeight = MaterialTheme.typography.titleMedium.fontWeight))
+            }
+        }
+    }
 }

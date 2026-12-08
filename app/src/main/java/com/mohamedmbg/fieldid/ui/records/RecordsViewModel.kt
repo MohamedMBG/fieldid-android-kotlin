@@ -17,6 +17,10 @@ data class RecordsUiState(
     val status: SyncStatus? = null,
     val records: List<Enrollment> = emptyList(),
     val loading: Boolean = true,
+    /** PENDING records across the whole list, ignoring filters. */
+    val queued: Int = 0,
+    /** Unfiltered list, so a detail screen can find any record. */
+    val all: List<Enrollment> = emptyList(),
 )
 
 class RecordsViewModel(repository: EnrollmentRepository) : ViewModel() {
@@ -26,7 +30,8 @@ class RecordsViewModel(repository: EnrollmentRepository) : ViewModel() {
     val uiState: StateFlow<RecordsUiState> = combine(
         repository.observeEnrollments(), query, status,
     ) { records, text, selected ->
-        RecordsUiState(text, selected, filterEnrollments(records, text, selected), loading = false)
+        RecordsUiState(text, selected, filterEnrollments(records, text, selected), loading = false,
+            queued = records.count { it.syncStatus == SyncStatus.PENDING }, all = records)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RecordsUiState())
 
     fun setQuery(value: String) { query.value = value }

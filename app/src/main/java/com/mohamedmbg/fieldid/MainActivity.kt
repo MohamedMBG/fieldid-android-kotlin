@@ -1,34 +1,86 @@
 package com.mohamedmbg.fieldid
 
 import android.os.Bundle
+import android.graphics.Color
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import com.mohamedmbg.fieldid.data.DemoEnrollmentRepository
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.navigation
+import androidx.navigation.compose.rememberNavController
+import com.mohamedmbg.fieldid.ui.enrollment.EnrollmentFormScreen
+import com.mohamedmbg.fieldid.ui.enrollment.EnrollmentViewModel
+import com.mohamedmbg.fieldid.ui.enrollment.ReviewScreen
+import com.mohamedmbg.fieldid.ui.records.RecordDetailScreen
 import com.mohamedmbg.fieldid.ui.records.RecordsScreen
 import com.mohamedmbg.fieldid.ui.records.RecordsViewModel
 import com.mohamedmbg.fieldid.ui.theme.FieldIdTheme
 
 class MainActivity : ComponentActivity() {
-    private val recordsFactory = viewModelFactory {
-        initializer { RecordsViewModel(DemoEnrollmentRepository()) }
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // The design is light-only, so keep dark system-bar icons even in system dark mode.
+        val bars = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        enableEdgeToEdge(bars, bars)
         setContent {
             FieldIdTheme {
-                val model: RecordsViewModel = viewModel(factory = recordsFactory)
-                RecordsScreen(
-                    state = model.uiState.collectAsStateWithLifecycle().value,
-                    onQueryChanged = model::setQuery,
-                    onStatusSelected = model::setStatus,
-                )
+                val nav = rememberNavController()
+                // Activity-scoped so the list and the detail screen share one state.
+                val records: RecordsViewModel = viewModel(factory = FieldIdApp.viewModels)
+                val recordsState by records.uiState.collectAsStateWithLifecycle()
+
+                NavHost(nav, startDestination = "records") {
+                    composable("records") {
+                        RecordsScreen(
+                            state = recordsState,
+                            onQueryChanged = records::setQuery,
+                            onStatusSelected = records::setStatus,
+                            onOpenRecord = { nav.navigate("record/$it") },
+                            onNewEnrollment = { nav.navigate("enrollment") },
+                        )
+                    }
+                    composable("record/{id}") { entry ->
+                        val id = entry.arguments?.getString("id")
+                        val record = recordsState.all.firstOrNull { it.id == id }
+                        if (record != null) {
+                            RecordDetailScreen(record, onBack = nav::popBackStack)
+                        } else if (!recordsState.loading) {
+                            // Unknown id (e.g. demo data reset): go back instead of showing a blank screen.
+                            LaunchedEffect(Unit) { nav.popBackStack() }
+                        }
+                    }
+                    // Form and review share one EnrollmentViewModel scoped to this nested graph,
+                    // so a new enrollment always starts from an empty draft.
+                    navigation(startDestination = "form", route = "enrollment") {
+                        composable("form") { entry ->
+                            val parent = remember(entry) { nav.getBackStackEntry("enrollment") }
+                            val model: EnrollmentViewModel = viewModel(parent, factory = FieldIdApp.viewModels)
+                            EnrollmentFormScreen(
+                                state = model.state.collectAsStateWithLifecycle().value,
+                                onEdit = model::edit,
+                                onReview = { if (model.requestReview()) nav.navigate("review") },
+                                onDiscard = { nav.popBackStack("enrollment", inclusive = true) },
+                            )
+                        }
+                        composable("review") { entry ->
+                            val parent = remember(entry) { nav.getBackStackEntry("enrollment") }
+                            val model: EnrollmentViewModel = viewModel(parent, factory = FieldIdApp.viewModels)
+                            ReviewScreen(
+                                state = model.state.collectAsStateWithLifecycle().value,
+                                onBack = nav::popBackStack,
+                                onConfirm = model::save,
+                                onSaved = { nav.popBackStack("enrollment", inclusive = true) },
+                            )
+                        }
+                    }
+                }
             }
         }
     }
