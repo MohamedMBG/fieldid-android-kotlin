@@ -5,13 +5,18 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.mohamedmbg.fieldid.data.DemoEnrollmentRepository
+import androidx.room.Room
 import com.mohamedmbg.fieldid.data.EnrollmentRepository
+import com.mohamedmbg.fieldid.data.RoomEnrollmentRepository
+import com.mohamedmbg.fieldid.data.local.FieldIdDatabase
 import com.mohamedmbg.fieldid.ui.enrollment.EnrollmentViewModel
 import com.mohamedmbg.fieldid.ui.records.RecordsViewModel
 
 class FieldIdApp : Application() {
-    val repository : EnrollmentRepository by lazy { DemoEnrollmentRepository() }
+    val repository: EnrollmentRepository by lazy {
+        val db = Room.databaseBuilder(this, FieldIdDatabase::class.java, "fieldid.db").build()
+        RoomEnrollmentRepository(db.enrollmentDao())
+    }
 
     companion object {
         val viewModels = viewModelFactory {
