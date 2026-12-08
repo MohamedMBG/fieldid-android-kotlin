@@ -44,13 +44,16 @@ class MainActivity : ComponentActivity() {
                             onStatusSelected = records::setStatus,
                             onOpenRecord = { nav.navigate("record/$it") },
                             onNewEnrollment = { nav.navigate("enrollment") },
+                            onSync = records::sync,
+                            onDemoServerSelected = records::setDemoServer,
                         )
                     }
                     composable("record/{id}") { entry ->
                         val id = entry.arguments?.getString("id")
                         val record = recordsState.all.firstOrNull { it.id == id }
                         if (record != null) {
-                            RecordDetailScreen(record, onBack = nav::popBackStack)
+                            RecordDetailScreen(record, onBack = nav::popBackStack,
+                                onRetry = { records.retry(record.id) })
                         } else if (!recordsState.loading) {
                             // Unknown id (e.g. demo data reset): go back instead of showing a blank screen.
                             LaunchedEffect(Unit) { nav.popBackStack() }

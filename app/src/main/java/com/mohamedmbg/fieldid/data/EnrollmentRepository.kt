@@ -8,4 +8,8 @@ import kotlinx.coroutines.flow.Flow
 interface EnrollmentRepository {
     fun observeEnrollments(): Flow<List<Enrollment>>
     suspend fun save(draft: EnrollmentDraft)
+    /** Pushes every PENDING record to the remote source. */
+    suspend fun syncPending()
+    /** Puts a FAILED record back in the queue and syncs. */
+    suspend fun retry(id: String)
 }

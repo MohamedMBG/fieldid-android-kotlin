@@ -19,6 +19,8 @@ data class Enrollment(
     val syncStatus: SyncStatus,
     val lastSyncError: String? = null,
     val revision: Long = 0,
+    /** Server revision seen at the last conflict; null when there is no conflict. */
+    val conflictRevision: Long? = null,
 )
 
 /** ANDs the status and search match; blank search matches all records. */

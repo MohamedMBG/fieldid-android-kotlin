@@ -21,6 +21,7 @@ data class EnrollmentEntity (
     val syncStatus: SyncStatus,
     val lastSyncError: String?,
     val revision: Long,
+    val conflictRevision: Long?,
 )
 
 fun EnrollmentEntity.toDomain() = Enrollment(
@@ -35,6 +36,7 @@ fun EnrollmentEntity.toDomain() = Enrollment(
     syncStatus = syncStatus,
     lastSyncError = lastSyncError,
     revision = revision,
+    conflictRevision = conflictRevision,
 )
 fun Enrollment.toEntity() = EnrollmentEntity(
     id = id,
@@ -48,4 +50,5 @@ fun Enrollment.toEntity() = EnrollmentEntity(
     syncStatus = syncStatus,
     lastSyncError = lastSyncError,
     revision = revision,
+    conflictRevision = conflictRevision,
 )

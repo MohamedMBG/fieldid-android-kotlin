@@ -16,10 +16,15 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.junit.runner.RunWith                                                              import org.robolectric.RobolectricTestRunner
-import java.time.Instant                                                                     import java.time.LocalDate
+import com.mohamedmbg.fieldid.data.remote.FakeIdentityRemote
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import java.time.Instant
+import java.time.LocalDate
+
 @RunWith(RobolectricTestRunner::class)
-class RoomEnrollmentRepositoryTest {                                                             private val context = ApplicationProvider.getApplicationContext<Context>()
+class RoomEnrollmentRepositoryTest {
+    private val context = ApplicationProvider.getApplicationContext<Context>()
     private val draft = EnrollmentDraft("  Demo Nova ", "2000-01-31", DocumentType.PASSPORT, "DEMO-42")
 
     // A file database (not in-memory) so a test can close and reopen it like an app restart.
@@ -30,7 +35,7 @@ class RoomEnrollmentRepositoryTest {                                            
 
     @Test fun firstLaunchSeedsDemoRecordsOnce() = runTest {
         val db = open()
-        val repository = RoomEnrollmentRepository(db.enrollmentDao())
+        val repository = RoomEnrollmentRepository(db.enrollmentDao(), FakeIdentityRemote(latencyMs = 0), retryDelayMs = 0)
         assertEquals(demoEnrollments.size, repository.observeEnrollments().first().size)
         assertEquals(demoEnrollments.size, repository.observeEnrollments().first().size)
         db.close()
@@ -38,11 +43,11 @@ class RoomEnrollmentRepositoryTest {                                            
 
     @Test fun savedDraftIsPendingAndSurvivesRestart() = runTest {
         val first = open()
-        RoomEnrollmentRepository(first.enrollmentDao()).save(draft)
+        RoomEnrollmentRepository(first.enrollmentDao(), FakeIdentityRemote(latencyMs = 0), retryDelayMs = 0).save(draft)
         first.close()
 
         val second = open()
-        val saved = RoomEnrollmentRepository(second.enrollmentDao()).observeEnrollments().first()
+        val saved = RoomEnrollmentRepository(second.enrollmentDao(), FakeIdentityRemote(latencyMs = 0), retryDelayMs = 0).observeEnrollments().first()
             .single { it.documentReference == "DEMO-42" }
         second.close()
 

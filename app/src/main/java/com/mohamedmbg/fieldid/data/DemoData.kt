@@ -26,6 +26,7 @@ private fun sample(number: Int, name: String, status: SyncStatus, error: String?
         updatedAt = day,
         syncStatus = status,
         lastSyncError = error,
+        conflictRevision = if (error != null) 1 else null,
     )
 }
 

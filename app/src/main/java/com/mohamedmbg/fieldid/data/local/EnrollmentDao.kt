@@ -20,4 +20,25 @@ interface EnrollmentDao {
 
     @Query("SELECT COUNT(*) FROM enrollments")
     suspend fun count(): Int
+
+    @Query("SELECT * FROM enrollments WHERE syncStatus = 'PENDING' ORDER BY createdAt")
+    suspend fun pending(): List<EnrollmentEntity>
+
+    // Both "mark" updates match the base revision: a stale or duplicate response changes nothing.
+    @Query("""UPDATE enrollments SET syncStatus = 'SYNCED', revision = :newRevision, lastSyncError = NULL,
+        conflictRevision = NULL, updatedAt = :now
+        WHERE id = :id AND revision = :baseRevision AND syncStatus = 'PENDING'""")
+    suspend fun markSynced(id: String, baseRevision: Long, newRevision: Long, now: Long)
+
+    @Query("""UPDATE enrollments SET syncStatus = 'FAILED', lastSyncError = :message,
+        conflictRevision = :conflictRevision, updatedAt = :now
+        WHERE id = :id AND revision = :baseRevision AND syncStatus = 'PENDING'""")
+    suspend fun markFailed(id: String, baseRevision: Long, message: String, conflictRevision: Long?, now: Long)
+
+    // Operator retry. For a conflict this rebases on the server revision, which means
+    // "keep this device's version". It runs only when the operator chooses it.
+    @Query("""UPDATE enrollments SET syncStatus = 'PENDING', revision = COALESCE(conflictRevision, revision),
+        conflictRevision = NULL, lastSyncError = NULL, updatedAt = :now
+        WHERE id = :id AND syncStatus = 'FAILED'""")
+    suspend fun requeue(id: String, now: Long)
 }

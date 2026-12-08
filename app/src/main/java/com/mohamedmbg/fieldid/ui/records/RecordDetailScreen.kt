@@ -24,7 +24,7 @@ import com.mohamedmbg.fieldid.ui.enrollment.label
 import com.mohamedmbg.fieldid.ui.theme.FieldIdColors
 
 @Composable
-fun RecordDetailScreen(record: Enrollment, onBack: () -> Unit) {
+fun RecordDetailScreen(record: Enrollment, onBack: () -> Unit, onRetry: () -> Unit) {
     val clipboard = LocalClipboardManager.current
     Scaffold(
         topBar = {
@@ -34,7 +34,18 @@ fun RecordDetailScreen(record: Enrollment, onBack: () -> Unit) {
                 }
             }
         },
-        bottomBar = { BottomBar { SecondaryButton("Back to records", onBack) } },
+        bottomBar = {
+            BottomBar {
+                if (record.syncStatus == SyncStatus.FAILED) {
+                    PrimaryButton(
+                        if (record.conflictRevision != null) "Keep this device's version" else "Retry sync",
+                        onRetry,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                }
+                SecondaryButton("Back to records", onBack)
+            }
+        },
     ) { insets ->
         Column(
             Modifier.fillMaxSize().padding(insets).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 14.dp),
@@ -77,7 +88,7 @@ private fun SyncStateCard(record: Enrollment) {
             "This record is saved on this device and waiting to sync.", "Waiting to sync")
         SyncStatus.SYNCED -> Triple("Sync complete",
             "This record is saved locally and synced to the demo server.", "Synced " + updated.lowercaseFirst())
-        SyncStatus.FAILED -> Triple("Sync failed",
+        SyncStatus.FAILED -> Triple(if (record.conflictRevision != null) "Sync conflict" else "Sync failed",
             record.lastSyncError ?: "The demo server did not respond. Your changes are still saved here.",
             "Last tried " + updated.lowercaseFirst())
     }

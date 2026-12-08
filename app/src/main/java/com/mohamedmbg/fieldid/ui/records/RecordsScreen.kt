@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.mohamedmbg.fieldid.data.remote.RemoteMode
 import com.mohamedmbg.fieldid.domain.Enrollment
 import com.mohamedmbg.fieldid.domain.SyncStatus
 import com.mohamedmbg.fieldid.ui.components.*
@@ -36,6 +37,8 @@ fun RecordsScreen(
     onStatusSelected: (SyncStatus?) -> Unit,
     onOpenRecord: (String) -> Unit,
     onNewEnrollment: () -> Unit,
+    onSync: () -> Unit,
+    onDemoServerSelected: (RemoteMode) -> Unit,
 ) {
     Scaffold(topBar = { BrandTopBar() }, bottomBar = { RecordsBottomNav(onNewEnrollment) }) { insets ->
         LazyColumn(
@@ -44,7 +47,10 @@ fun RecordsScreen(
             verticalArrangement = Arrangement.spacedBy(7.dp),
         ) {
             item { ScreenHeading("Records", "Fictional enrollments on this device") }
-            item { QueueCard(state.queued, Modifier.padding(top = 14.dp, bottom = 8.dp)) }
+            item {
+                QueueCard(state.queued, state.syncing, state.demoServer, onSync, onDemoServerSelected,
+                    Modifier.padding(top = 14.dp, bottom = 8.dp))
+            }
             item { SearchField(state.query, onQueryChanged) }
             item { StatusFilters(state.status, onStatusSelected) }
             item {
@@ -71,7 +77,14 @@ fun RecordsScreen(
 }
 
 @Composable
-private fun QueueCard(queued: Int, modifier: Modifier) {
+private fun QueueCard(
+    queued: Int,
+    syncing: Boolean,
+    demoServer: RemoteMode,
+    onSync: () -> Unit,
+    onDemoServerSelected: (RemoteMode) -> Unit,
+    modifier: Modifier,
+) {
     HeroCard(modifier) {
         Row(
             Modifier.clip(CircleShape).background(FieldIdColors.HeroTag).padding(horizontal = 10.dp, vertical = 5.dp),
@@ -91,7 +104,37 @@ private fun QueueCard(queued: Int, modifier: Modifier) {
             Modifier.padding(top = 4.dp), color = FieldIdColors.HeroText, style = MaterialTheme.typography.bodyMedium)
         if (queued > 0) Text("Waiting to sync.", Modifier.padding(top = 4.dp), color = FieldIdColors.HeroText,
             style = MaterialTheme.typography.bodySmall)
+        Text("Demo server", Modifier.padding(top = 14.dp), color = FieldIdColors.HeroText,
+            style = MaterialTheme.typography.labelSmall)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            RemoteMode.entries.forEach { mode ->
+                FilterChip(
+                    selected = mode == demoServer, onClick = { onDemoServerSelected(mode) },
+                    label = { Text(mode.label(), style = MaterialTheme.typography.labelSmall) },
+                    shape = RoundedCornerShape(16.dp),
+                    colors = FilterChipDefaults.filterChipColors(
+                        containerColor = FieldIdColors.HeroTag, labelColor = FieldIdColors.HeroText,
+                        selectedContainerColor = FieldIdColors.Lime, selectedLabelColor = FieldIdColors.Forest,
+                    ),
+                    border = null,
+                )
+            }
+        }
+        Button(
+            onClick = onSync, enabled = queued > 0 && !syncing, modifier = Modifier.padding(top = 10.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = FieldIdColors.Lime, contentColor = FieldIdColors.Forest,
+                disabledContainerColor = FieldIdColors.HeroTag, disabledContentColor = FieldIdColors.HeroText,
+            ),
+        ) { Text(if (syncing) "Syncing…" else "Sync now", style = MaterialTheme.typography.labelLarge) }
     }
+}
+
+private fun RemoteMode.label() = when (this) {
+    RemoteMode.ONLINE -> "Online"
+    RemoteMode.OFFLINE -> "Offline"
+    RemoteMode.SERVER_ERROR -> "Server error"
+    RemoteMode.CONFLICT -> "Conflict"
 }
 
 @Composable
