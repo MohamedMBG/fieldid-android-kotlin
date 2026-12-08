@@ -7,7 +7,6 @@ import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -45,12 +44,14 @@ class EnrollmentJourneyTest {
         compose.onNodeWithText("Save to device").performClick()
 
         compose.waitUntil(5_000) {
-            compose.onAllNodesWithText("Search name or reference").fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNode(hasContentDescription("Search enrollments") and hasSetTextAction())
-            .performTextInput(name)
+        val records = compose.onNode(hasScrollToIndexAction())
+        val search = hasContentDescription("Search enrollments") and hasSetTextAction()
+        records.performScrollToNode(search)
+        compose.onNode(search).performTextInput(name)
         val recordRow = hasText(name) and hasClickAction() and !hasSetTextAction()
-        compose.onNode(hasScrollToIndexAction()).performScrollToNode(recordRow)
+        records.performScrollToNode(recordRow)
         compose.onNode(recordRow).performClick()
 
         compose.onNodeWithText("Record details").assertIsDisplayed()
