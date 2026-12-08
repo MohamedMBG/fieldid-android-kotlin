@@ -6,7 +6,12 @@ plugins {
 }
 
 android {
-    testOptions { unitTests.isIncludeAndroidResources = true }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            it.systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
+        }
+    }
     namespace = "com.mohamedmbg.fieldid"
     compileSdk = 35
     defaultConfig {
