@@ -20,4 +20,10 @@ class FakeIdentityRemoteTest {
         // A device still based on revision 0 is stale (resending base 1 would be a replay).
         assertEquals(PushResult.Conflict(2), remote.push(dto))
     }
+
+    @Test fun changedPayloadWithAnAlreadyAppliedBaseIsAConflict() = runTest {
+        val remote = FakeIdentityRemote(latencyMs = 0)
+        remote.push(dto)
+        assertEquals(PushResult.Conflict(1), remote.push(dto.copy(fullName = "Demo Comet")))
+    }
 }

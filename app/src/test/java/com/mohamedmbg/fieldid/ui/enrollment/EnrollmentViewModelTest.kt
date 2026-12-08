@@ -26,7 +26,7 @@ class EnrollmentViewModelTest {
     private var failSave = false
     private val repository = object : EnrollmentRepository {
         override fun observeEnrollments() = flowOf(emptyList<Enrollment>())
-        override suspend fun save(draft: EnrollmentDraft) {
+        override suspend fun save(draft: EnrollmentDraft, recordId: String?) {
             if (failSave) error("disk full")
             saved += draft
         }

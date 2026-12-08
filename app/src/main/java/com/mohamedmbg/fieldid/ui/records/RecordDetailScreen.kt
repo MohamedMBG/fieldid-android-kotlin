@@ -24,7 +24,7 @@ import com.mohamedmbg.fieldid.ui.enrollment.label
 import com.mohamedmbg.fieldid.ui.theme.FieldIdColors
 
 @Composable
-fun RecordDetailScreen(record: Enrollment, onBack: () -> Unit, onRetry: () -> Unit) {
+fun RecordDetailScreen(record: Enrollment, onBack: () -> Unit, onEdit: () -> Unit, onRetry: () -> Unit) {
     val clipboard = LocalClipboardManager.current
     Scaffold(
         topBar = {
@@ -64,7 +64,9 @@ fun RecordDetailScreen(record: Enrollment, onBack: () -> Unit, onRetry: () -> Un
                 Text(record.referenceCode, color = FieldIdColors.HeroText, style = MaterialTheme.typography.labelMedium)
             }
             Spacer(Modifier.height(6.dp))
-            SectionTitle("Enrollment details")
+            SectionTitle("Enrollment details") {
+                TextButton(onClick = onEdit) { Text("Edit record") }
+            }
             DetailFields(listOf(
                 "Date of birth" to (record.dateOfBirth?.let(::formatDate) ?: "Not provided"),
                 "Document type" to record.documentType.label(),

@@ -76,8 +76,13 @@ class SyncTest {
         assertNotNull(failed.conflictRevision)
         assertEquals("Demo Nova", failed.fullName)
         server.mode.value = RemoteMode.ONLINE
+        repo.save(draft.copy(fullName = "Demo Comet"), failed.id)
+        repo.syncPending()
+        assertEquals(SyncStatus.FAILED, repo.nova().syncStatus)
+        assertEquals(failed.conflictRevision, repo.nova().conflictRevision)
         repo.retry(failed.id) // "Keep this device's version"
         assertEquals(SyncStatus.SYNCED, repo.nova().syncStatus)
+        assertEquals("Demo Comet", repo.nova().fullName)
     }
 
     @Test fun staleResponseDoesNotOverwrite() = runTest {

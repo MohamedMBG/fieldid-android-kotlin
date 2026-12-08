@@ -89,7 +89,7 @@ fun ReviewScreen(
                 Column(Modifier.padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Saved on this device first", style = MaterialTheme.typography.labelLarge.copy(
                         fontWeight = MaterialTheme.typography.titleMedium.fontWeight))
-                    Text("Saving stores this record with status Waiting. Nothing is sent yet.",
+                    Text("Sync runs when you request it from Records or Record details.",
                         style = MaterialTheme.typography.bodyMedium, color = FieldIdColors.InkMuted)
                 }
             }

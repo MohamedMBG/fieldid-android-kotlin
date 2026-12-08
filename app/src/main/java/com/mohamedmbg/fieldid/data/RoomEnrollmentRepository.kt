@@ -9,6 +9,7 @@ import com.mohamedmbg.fieldid.data.remote.IdentityRemoteDataSource
 import com.mohamedmbg.fieldid.data.remote.PushResult
 import com.mohamedmbg.fieldid.domain.Enrollment
 import com.mohamedmbg.fieldid.domain.EnrollmentDraft
+import com.mohamedmbg.fieldid.domain.SyncStatus
 import com.mohamedmbg.fieldid.domain.toEnrollment
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -31,8 +32,25 @@ class RoomEnrollmentRepository(
         .onStart { if (dao.count() == 0) dao.insertAll(demoEnrollments.map { it.toEntity() }) }
         .map { rows -> rows.map { it.toDomain() } }
 
-    override suspend fun save(draft: EnrollmentDraft) {
-        dao.insert(draft.toEnrollment(UUID.randomUUID().toString(), Instant.now()).toEntity())
+    override suspend fun save(draft: EnrollmentDraft, recordId: String?) {
+        if (recordId == null) {
+            dao.insert(draft.toEnrollment(UUID.randomUUID().toString(), Instant.now()).toEntity())
+            return
+        }
+        syncLock.withLock {
+            val existing = checkNotNull(dao.find(recordId))
+            val edited = draft.toEnrollment(recordId, Instant.now()).toEntity()
+            val hasConflict = existing.conflictRevision != null
+            dao.update(existing.copy(
+                fullName = edited.fullName,
+                dateOfBirth = edited.dateOfBirth,
+                documentType = edited.documentType,
+                documentReference = edited.documentReference,
+                updatedAt = edited.updatedAt,
+                syncStatus = if (hasConflict) SyncStatus.FAILED else SyncStatus.PENDING,
+                lastSyncError = existing.lastSyncError.takeIf { hasConflict },
+            ))
+        }
     }
 
     override suspend fun syncPending() = syncLock.withLock {
@@ -40,8 +58,10 @@ class RoomEnrollmentRepository(
     }
 
     override suspend fun retry(id: String) {
-        dao.requeue(id, now())
-        syncPending()
+        syncLock.withLock {
+            dao.requeue(id, now())
+            dao.find(id)?.takeIf { it.syncStatus == SyncStatus.PENDING }?.let { push(it) }
+        }
     }
 
     private suspend fun push(row: EnrollmentEntity) {

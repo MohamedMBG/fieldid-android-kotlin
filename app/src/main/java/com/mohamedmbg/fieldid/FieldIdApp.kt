@@ -10,6 +10,7 @@ import com.mohamedmbg.fieldid.data.EnrollmentRepository
 import com.mohamedmbg.fieldid.data.RoomEnrollmentRepository
 import com.mohamedmbg.fieldid.data.local.FieldIdDatabase
 import com.mohamedmbg.fieldid.data.remote.FakeIdentityRemote
+import com.mohamedmbg.fieldid.domain.Enrollment
 import com.mohamedmbg.fieldid.ui.enrollment.EnrollmentViewModel
 import com.mohamedmbg.fieldid.ui.records.RecordsViewModel
 
@@ -18,8 +19,7 @@ class FieldIdApp : Application() {
 
     val repository: EnrollmentRepository by lazy {
         val db = Room.databaseBuilder(this, FieldIdDatabase::class.java, "fieldid.db")
-            // shortcut: wipes and reseeds demo data on schema change; write real migrations before v1.0.
-            .fallbackToDestructiveMigration(dropAllTables = true)
+            .addMigrations(FieldIdDatabase.migration1To2)
             .build()
         RoomEnrollmentRepository(db.enrollmentDao(), remote)
     }
@@ -27,9 +27,11 @@ class FieldIdApp : Application() {
     companion object {
         val viewModels = viewModelFactory {
             initializer { RecordsViewModel(app().repository, app().remote) }
-            initializer { EnrollmentViewModel(app().repository) }
         }
 
+        fun enrollmentViewModels(record: Enrollment?) = viewModelFactory {
+            initializer { EnrollmentViewModel(app().repository, record) }
+        }
 
         private fun CreationExtras.app() = this[APPLICATION_KEY] as FieldIdApp
 

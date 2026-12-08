@@ -8,9 +8,11 @@ data class EnrollmentDraft(
     val dateOfBirth: String = "",
     val documentType: DocumentType? = null,
     val documentReference: String = "",
-){
-    val isBlank get() = this == EnrollmentDraft()
-}
+)
+
+fun Enrollment.toDraft() = EnrollmentDraft(
+    fullName, dateOfBirth?.toString().orEmpty(), documentType, documentReference,
+)
 
 /** Call only with a draft that passed validateDraft. */
 fun EnrollmentDraft.toEnrollment(id: String, now: Instant) = Enrollment(

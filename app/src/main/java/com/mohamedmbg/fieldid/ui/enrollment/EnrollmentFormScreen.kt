@@ -54,7 +54,7 @@ fun EnrollmentFormScreen(
 ) {
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     // Leaving an untouched form needs no confirmation.
-    val leave: () -> Unit = { if (state.draft.isBlank) onDiscard() else confirmDiscard = true }
+    val leave: () -> Unit = { if (state.dirty) confirmDiscard = true else onDiscard() }
     BackHandler(onBack = leave)
 
     Scaffold(
@@ -74,7 +74,8 @@ fun EnrollmentFormScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             EnrollmentProgress(step = 1)
-            ScreenHeading("New enrollment", "Use fictional details for this demo.", MaterialTheme.typography.headlineMedium)
+            ScreenHeading(if (state.editing) "Edit enrollment" else "New enrollment",
+                "Use fictional details for this demo.", MaterialTheme.typography.headlineMedium)
 
             SectionTitle("Personal details", Icons.Filled.Person)
             LabeledField("Full name", errors[DraftField.FULL_NAME]?.message(DraftField.FULL_NAME)) { isError ->

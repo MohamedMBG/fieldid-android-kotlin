@@ -12,7 +12,7 @@ enum class RemoteMode { ONLINE, OFFLINE, SERVER_ERROR, CONFLICT }
 class FakeIdentityRemote(private val latencyMs: Long = 600) : IdentityRemoteDataSource {
     val mode = MutableStateFlow(RemoteMode.ONLINE)
 
-    private data class Applied(val baseRevision: Long, val revision: Long)
+    private data class Applied(val request: EnrollmentDto?, val revision: Long)
     private val store = mutableMapOf<String, Applied>()
 
     override suspend fun push(record: EnrollmentDto): PushResult {
@@ -23,7 +23,7 @@ class FakeIdentityRemote(private val latencyMs: Long = 600) : IdentityRemoteData
             RemoteMode.CONFLICT -> {
                 // Simulates another device changing this record after our base revision.
                 val newer = maxOf(store[record.id]?.revision ?: 0, record.baseRevision) + 1
-                store[record.id] = Applied(baseRevision = -1, revision = newer)
+                store[record.id] = Applied(request = null, revision = newer)
                 PushResult.Conflict(newer)
             }
             RemoteMode.ONLINE -> apply(record)
@@ -35,11 +35,11 @@ class FakeIdentityRemote(private val latencyMs: Long = 600) : IdentityRemoteData
         return when {
             existing == null || existing.revision == record.baseRevision -> {
                 val revision = record.baseRevision + 1
-                store[record.id] = Applied(record.baseRevision, revision)
+                store[record.id] = Applied(record, revision)
                 PushResult.Accepted(revision)
             }
             // Same request replayed after a lost response: answer again, change nothing.
-            existing.baseRevision == record.baseRevision -> PushResult.Accepted(existing.revision)
+            existing.request == record -> PushResult.Accepted(existing.revision)
             else -> PushResult.Conflict(existing.revision)
         }
     }
