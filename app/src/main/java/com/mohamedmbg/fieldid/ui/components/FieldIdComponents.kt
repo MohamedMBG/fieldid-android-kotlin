@@ -198,6 +198,11 @@ private val timeFormat = DateTimeFormatter.ofPattern("HH:mm")
 
 fun formatDate(date: LocalDate): String = dayFormat.format(date)
 
+fun formatTimestamp(instant: Instant): String {
+    val local = instant.atZone(ZoneId.systemDefault())
+    return "${dayFormat.format(local)}, ${timeFormat.format(local)}"
+}
+
 /** "Today, 09:38", "Yesterday" or "4 Feb 2027". */
 fun formatUpdated(instant: Instant, zone: ZoneId = ZoneId.systemDefault(), today: LocalDate = LocalDate.now(zone)): String {
     val time = instant.atZone(zone)

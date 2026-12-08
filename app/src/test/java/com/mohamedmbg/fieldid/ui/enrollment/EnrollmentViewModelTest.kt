@@ -32,6 +32,7 @@ class EnrollmentViewModelTest {
         }
         override suspend fun syncPending() {}
         override suspend fun retry(id: String) {}
+        override suspend fun resetDemo() {}
     }
     private val today = LocalDate.parse("2026-12-08")
     private val valid = EnrollmentDraft(

@@ -11,4 +11,5 @@ interface EnrollmentRepository {
     suspend fun syncPending()
     /** Puts a FAILED record back in the queue and syncs. */
     suspend fun retry(id: String)
+    suspend fun resetDemo()
 }

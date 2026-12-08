@@ -17,6 +17,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import com.mohamedmbg.fieldid.data.remote.FakeIdentityRemote
+import com.mohamedmbg.fieldid.data.remote.RemoteMode
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.time.Instant
@@ -108,5 +109,17 @@ class RoomEnrollmentRepositoryTest {
     @Test fun entityMappingRoundTrips() {
         val record = draft.toEnrollment("id-1", Instant.parse("2026-12-08T10:15:30.123Z"))
         assertEquals(record, record.toEntity().toDomain())
+    }
+
+    @Test fun resetRestoresSamplesAndServerMode() = runTest {
+        withDatabase { db ->
+            val remote = FakeIdentityRemote(latencyMs = 0)
+            val repo = RoomEnrollmentRepository(db.enrollmentDao(), remote)
+            repo.save(draft)
+            remote.mode.value = RemoteMode.OFFLINE
+            repo.resetDemo()
+            assertEquals(demoEnrollments, repo.observeEnrollments().first())
+            assertEquals(RemoteMode.ONLINE, remote.mode.value)
+        }
     }
 }

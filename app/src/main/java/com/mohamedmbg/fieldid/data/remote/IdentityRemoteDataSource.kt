@@ -20,4 +20,5 @@ sealed interface PushResult {
 
 interface IdentityRemoteDataSource {
     suspend fun push(record: EnrollmentDto): PushResult
+    fun resetDemo() = Unit
 }

@@ -71,7 +71,7 @@ fun RecordDetailScreen(record: Enrollment, onBack: () -> Unit, onEdit: () -> Uni
                 "Date of birth" to (record.dateOfBirth?.let(::formatDate) ?: "Not provided"),
                 "Document type" to record.documentType.label(),
                 "Document reference" to record.documentReference,
-                "Last updated" to formatUpdated(record.updatedAt),
+                "Last updated" to formatTimestamp(record.updatedAt),
             ))
             Spacer(Modifier.height(6.dp))
             SectionTitle("Synchronization")

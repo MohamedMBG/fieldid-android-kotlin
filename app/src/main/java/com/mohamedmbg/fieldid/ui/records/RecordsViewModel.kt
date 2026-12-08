@@ -8,6 +8,7 @@ import com.mohamedmbg.fieldid.data.remote.RemoteMode
 import com.mohamedmbg.fieldid.domain.Enrollment
 import com.mohamedmbg.fieldid.domain.SyncStatus
 import com.mohamedmbg.fieldid.domain.filterEnrollments
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -23,11 +24,14 @@ data class RecordsUiState(
     val loading: Boolean = true,
     /** PENDING records across the whole list, ignoring filters. */
     val queued: Int = 0,
+    val failed: Int = 0,
     /** Unfiltered list, so a detail screen can find any record. */
     val all: List<Enrollment> = emptyList(),
     val syncing: Boolean = false,
     val demoServer: RemoteMode = RemoteMode.ONLINE,
 )
+
+enum class DemoResetState { IDLE, RUNNING, COMPLETE, FAILED }
 
 class RecordsViewModel(
     private val repository: EnrollmentRepository,
@@ -37,12 +41,15 @@ class RecordsViewModel(
     private val query = MutableStateFlow("")
     private val status = MutableStateFlow<SyncStatus?>(null)
     private val activeSyncs = MutableStateFlow(0)
+    private val demoReset = MutableStateFlow(DemoResetState.IDLE)
+    val resetState: StateFlow<DemoResetState> = demoReset
 
     val uiState: StateFlow<RecordsUiState> = combine(
         repository.observeEnrollments(), query, status, activeSyncs, demoServer.mode,
     ) { records, text, selected, syncs, mode ->
         RecordsUiState(text, selected, filterEnrollments(records, text, selected), loading = false,
-            queued = records.count { it.syncStatus == SyncStatus.PENDING }, all = records,
+            queued = records.count { it.syncStatus == SyncStatus.PENDING },
+            failed = records.count { it.syncStatus == SyncStatus.FAILED }, all = records,
             syncing = syncs > 0, demoServer = mode)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RecordsUiState())
 
@@ -51,6 +58,27 @@ class RecordsViewModel(
     fun setDemoServer(mode: RemoteMode) { demoServer.mode.value = mode }
     fun sync() = launchSync { repository.syncPending() }
     fun retry(id: String) = launchSync { repository.retry(id) }
+
+    fun clearResetResult() {
+        if (demoReset.value != DemoResetState.RUNNING) demoReset.value = DemoResetState.IDLE
+    }
+
+    fun resetDemo() {
+        if (demoReset.value == DemoResetState.RUNNING) return
+        demoReset.value = DemoResetState.RUNNING
+        viewModelScope.launch {
+            try {
+                repository.resetDemo()
+                query.value = ""
+                status.value = null
+                demoReset.value = DemoResetState.COMPLETE
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                demoReset.value = DemoResetState.FAILED
+            }
+        }
+    }
 
     private fun launchSync(block: suspend () -> Unit) {
         viewModelScope.launch {

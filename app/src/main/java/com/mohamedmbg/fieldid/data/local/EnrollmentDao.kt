@@ -3,6 +3,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
@@ -27,6 +28,20 @@ interface EnrollmentDao {
 
     @Query("SELECT COUNT(*) FROM enrollments")
     suspend fun count(): Int
+
+    @Transaction
+    suspend fun seedIfEmpty(entities: List<EnrollmentEntity>) {
+        if (count() == 0) insertAll(entities)
+    }
+
+    @Query("DELETE FROM enrollments")
+    suspend fun deleteAll()
+
+    @Transaction
+    suspend fun replaceWithDemo(entities: List<EnrollmentEntity>) {
+        deleteAll()
+        insertAll(entities)
+    }
 
     @Query("SELECT * FROM enrollments WHERE syncStatus = 'PENDING' ORDER BY createdAt")
     suspend fun pending(): List<EnrollmentEntity>

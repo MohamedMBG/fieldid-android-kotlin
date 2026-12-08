@@ -27,6 +27,7 @@ import com.mohamedmbg.fieldid.ui.records.RecordDetailScreen
 import com.mohamedmbg.fieldid.ui.records.RecordsScreen
 import com.mohamedmbg.fieldid.ui.records.RecordsUiState
 import com.mohamedmbg.fieldid.ui.records.RecordsViewModel
+import com.mohamedmbg.fieldid.ui.settings.SettingsScreen
 import com.mohamedmbg.fieldid.ui.theme.FieldIdTheme
 
 private const val ENROLLMENT_ROUTE = "enrollment?recordId={recordId}"
@@ -52,8 +53,19 @@ class MainActivity : ComponentActivity() {
                             onStatusSelected = records::setStatus,
                             onOpenRecord = { nav.navigate("record/$it") },
                             onNewEnrollment = { nav.navigate("enrollment") },
+                            onSettings = {
+                                records.clearResetResult()
+                                nav.navigate("settings")
+                            },
                             onSync = records::sync,
                             onDemoServerSelected = records::setDemoServer,
+                        )
+                    }
+                    composable("settings") {
+                        SettingsScreen(
+                            reset = records.resetState.collectAsStateWithLifecycle().value,
+                            onReset = records::resetDemo,
+                            onBack = nav::popBackStack,
                         )
                     }
                     composable("record/{id}") { entry ->

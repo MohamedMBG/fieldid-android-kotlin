@@ -27,9 +27,10 @@ class RoomEnrollmentRepository(
     private val retryDelayMs: Long = 500,
 ) : EnrollmentRepository {
     private val syncLock = Mutex() // one sync run at a time, even on double tap
+    private val demoRows = demoEnrollments.map { it.toEntity() }
 
     override fun observeEnrollments(): Flow<List<Enrollment>> = dao.observeAll()
-        .onStart { if (dao.count() == 0) dao.insertAll(demoEnrollments.map { it.toEntity() }) }
+        .onStart { dao.seedIfEmpty(demoRows) }
         .map { rows -> rows.map { it.toDomain() } }
 
     override suspend fun save(draft: EnrollmentDraft, recordId: String?) {
@@ -62,6 +63,11 @@ class RoomEnrollmentRepository(
             dao.requeue(id, now())
             dao.find(id)?.takeIf { it.syncStatus == SyncStatus.PENDING }?.let { push(it) }
         }
+    }
+
+    override suspend fun resetDemo() = syncLock.withLock {
+        dao.replaceWithDemo(demoRows)
+        remote.resetDemo()
     }
 
     private suspend fun push(row: EnrollmentEntity) {

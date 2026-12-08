@@ -15,6 +15,11 @@ class FakeIdentityRemote(private val latencyMs: Long = 600) : IdentityRemoteData
     private data class Applied(val request: EnrollmentDto?, val revision: Long)
     private val store = mutableMapOf<String, Applied>()
 
+    override fun resetDemo() {
+        store.clear()
+        mode.value = RemoteMode.ONLINE
+    }
+
     override suspend fun push(record: EnrollmentDto): PushResult {
         delay(latencyMs)
         return when (mode.value) {
